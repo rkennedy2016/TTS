@@ -4,50 +4,101 @@
   <meta charset="UTF-8">
   <title>TTS</title>
   <style>
-    body { font-family: system-ui, sans-serif; background:#111; color:#eee; display:flex; flex-direction:column; align-items:center; padding:20px; }
-    textarea { width:100%; max-width:600px; height:120px; background:#222; color:#eee; border:1px solid #444; padding:10px; }
-    select, button { margin-top:10px; padding:8px 12px; background:#333; color:#eee; border:1px solid #555; }
+    body { 
+      font-family: system-ui, sans-serif; 
+      background:#111; 
+      color:#eee; 
+      display:flex; 
+      flex-direction:column; 
+      align-items:center; 
+      padding:20px; 
+    }
+    textarea { 
+      width:100%; 
+      max-width:600px; 
+      height:120px; 
+      background:#222; 
+      color:#eee; 
+      border:1px solid #444; 
+      padding:10px; 
+    }
+    select, button { 
+      margin-top:10px; 
+      padding:8px 12px; 
+      background:#333; 
+      color:#eee; 
+      border:1px solid #555; 
+    }
     button { cursor:pointer; }
   </style>
 </head>
 <body>
+
   <h1>TTS</h1>
   <textarea id="text" placeholder="Type something..."></textarea>
   <select id="voiceSelect"></select>
   <button id="speakBtn">Speak</button>
 
   <script>
-    const textEl = document.getElementById('text');
-    const voiceSelect = document.getElementById('voiceSelect');
-    const speakBtn = document.getElementById('speakBtn');
+    // Read URL parameters
+    const params = new URLSearchParams(window.location.search);
+    const apiMode = params.get("api");
+    const autoText = params.get("text");
 
-    let voices = [];
+    // If API mode is enabled, speak automatically and hide UI
+    if (apiMode === "1" && autoText) {
+      document.body.innerHTML = ""; // Remove UI completely
 
-    function loadVoices() {
-      voices = speechSynthesis.getVoices();
-      voiceSelect.innerHTML = '';
-      voices.forEach((v, i) => {
-        const option = document.createElement('option');
-        option.value = i;
-        option.textContent = `${v.name} (${v.lang})`;
-        voiceSelect.appendChild(option);
-      });
-    }
+      const utter = new SpeechSynthesisUtterance(autoText);
 
-    speechSynthesis.onvoiceschanged = loadVoices;
-    loadVoices();
+      // Optional: auto-select a male voice if available
+      const voices = speechSynthesis.getVoices();
+      const maleVoice = voices.find(v => 
+        v.name.toLowerCase().includes("male") ||
+        v.name.toLowerCase().includes("daniel") ||
+        v.name.toLowerCase().includes("tom")
+      );
+      if (maleVoice) utter.voice = maleVoice;
 
-    speakBtn.onclick = () => {
-      const text = textEl.value.trim();
-      if (!text) return;
-
-      const utter = new SpeechSynthesisUtterance(text);
-      const selected = voices[voiceSelect.value];
-      if (selected) utter.voice = selected;
-
+      // Speak immediately
       speechSynthesis.cancel();
       speechSynthesis.speak(utter);
-    };
+
+    } else {
+      // Normal website mode
+      const textEl = document.getElementById('text');
+      const voiceSelect = document.getElementById('voiceSelect');
+      const speakBtn = document.getElementById('speakBtn');
+
+      let voices = [];
+
+      function loadVoices() {
+        voices = speechSynthesis.getVoices();
+        voiceSelect.innerHTML = '';
+        voices.forEach((v, i) => {
+          const option = document.createElement('option');
+          option.value = i;
+          option.textContent = `${v.name} (${v.lang})`;
+          voiceSelect.appendChild(option);
+        });
+      }
+
+      speechSynthesis.onvoiceschanged = loadVoices;
+      loadVoices();
+
+      speakBtn.onclick = () => {
+        const text = textEl.value.trim();
+        if (!text) return;
+
+        const utter = new SpeechSynthesisUtterance(text);
+        const selected = voices[voiceSelect.value];
+        if (selected) utter.voice = selected;
+
+        speechSynthesis.cancel();
+        speechSynthesis.speak(utter);
+      };
+    }
   </script>
+
 </body>
 </html>
